@@ -16,7 +16,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/stock-put")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class StockPutController {
 
     private final IStockPutService stockPutService;

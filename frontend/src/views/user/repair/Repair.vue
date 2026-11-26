@@ -1,5 +1,14 @@
 <template>
-  <a-card :bordered="false" class="card-area">
+  <div class="page-wrap">
+    <div class="page-banner" style="background: linear-gradient(135deg, #fa541c 0%, #ffa940 100%)">
+      <div>
+        <div class="banner-title">我要报修</div>
+        <div class="banner-desc">提交报修申请，跟踪进度，完工后在线支付</div>
+      </div>
+      <a-icon class="banner-icon" type="tool"/>
+    </div>
+    <a-card :bordered="false" class="card-area">
+
     <div :class="advanced ? 'search' : null">
       <!-- 搜索区域 -->
       <a-form layout="horizontal">
@@ -27,9 +36,11 @@
                 :labelCol="{span: 5}"
                 :wrapperCol="{span: 18, offset: 1}">
                 <a-select v-model="queryParams.repairStatus" allowClear>
-                  <a-select-option value="0">未派修</a-select-option>
-                  <a-select-option value="1">已派修</a-select-option>
+                  <a-select-option value="0">待派单</a-select-option>
+                  <a-select-option value="1">已派单</a-select-option>
+                  <a-select-option value="3">维修中</a-select-option>
                   <a-select-option value="2">已完成</a-select-option>
+                  <a-select-option value="4">已取消</a-select-option>
                 </a-select>
               </a-form-item>
             </a-col>
@@ -43,7 +54,8 @@
     </div>
     <div>
       <div class="operator">
-        <a-button @click="batchDelete">删除</a-button>
+        <a-button type="primary" ghost icon="plus" @click="add">新增报修</a-button>
+        <a-button style="margin-left: 8px" @click="batchDelete">删除</a-button>
       </div>
       <!-- 表格区域 -->
       <a-table ref="TableInfo"
@@ -82,19 +94,54 @@
           </template>
         </template>
         <template slot="operation" slot-scope="text, record">
-          <a-icon type="audit" @click="edit(record)" title="修 改"></a-icon>
-          <a-icon v-if="record.repairStatus ==  2 && record.payDate == null" type="alipay" @click="orderPay(record)" title="支 付" style="margin-left: 15px"></a-icon>
-          <a-icon v-if="record.evaluateFlag == null && record.repairStatus ==  2 && record.payDate != null" type="reconciliation" theme="twoTone" twoToneColor="#4a9ff5" @click="orderEvaluateOpen(record)" title="评 价" style="margin-left: 15px"></a-icon>
-          <a-icon v-if="record.complaintFlag == null && record.repairStatus ==  2 && record.payDate != null" type="alert" theme="twoTone" twoToneColor="#4a9ff5" @click="orderComplaintOpen(record)" title="投诉" style="margin-left: 15px"></a-icon>
+          <div class="op-cell">
+            <a-tooltip title="修改报修">
+              <a-icon type="form" class="op-icon" @click="edit(record)"></a-icon>
+            </a-tooltip>
+            <a-tooltip v-if="record.repairStatus !== 2" title="维修完成后才能在线支付">
+              <span class="op-muted">待完工</span>
+            </a-tooltip>
+            <a-tooltip v-if="record.repairStatus === 2 && record.payDate == null" title="去支付">
+              <a-icon type="alipay" class="op-icon" @click="orderPay(record)"></a-icon>
+            </a-tooltip>
+            <a-tooltip v-if="record.evaluateFlag == null && record.repairStatus === 2 && record.payDate != null" title="评价">
+              <a-icon type="reconciliation" class="op-icon" @click="orderEvaluateOpen(record)"></a-icon>
+            </a-tooltip>
+            <a-tooltip v-if="record.complaintFlag == null && record.repairStatus === 2 && record.payDate != null" title="投诉">
+              <a-icon type="alert" class="op-icon" @click="orderComplaintOpen(record)"></a-icon>
+            </a-tooltip>
+            <a v-if="record.repairStatus === 0 || record.repairStatus === 1" @click="cancelOrder(record)">取消</a>
+            <a @click="openTimeline(record)">进度</a>
+          </div>
         </template>
       </a-table>
     </div>
+    <a-modal v-model="timelineVisible" title="报修进度" :footer="null" width="620">
+      <a-timeline v-if="timeline.length">
+        <a-timeline-item v-for="log in timeline" :key="log.id" :color="timelineColor(log.action)">
+          <div><b>{{ log.action }}</b>
+            <span style="color: #999;font-size: 12px;margin-left: 8px">{{ log.createDate }}</span>
+          </div>
+          <div style="color: #666;font-size: 13px;margin-top: 2px">{{ log.remark }}</div>
+        </a-timeline-item>
+      </a-timeline>
+      <div v-else style="color: #999;text-align: center;padding: 20px 0">暂无流转记录</div>
+    </a-modal>
+
     <repair-add
       v-if="repairAdd.visiable"
       @close="handleRepairAddClose"
       @success="handleRepairAddSuccess"
+      :housesData="selectedHouse"
       :repairAddVisiable="repairAdd.visiable">
     </repair-add>
+    <a-modal v-model="houseChooserVisible" title="选择报修房屋" okText="下一步" cancelText="取消" @ok="confirmHouse">
+      <a-select v-model="chooseHouseId" style="width: 100%" placeholder="请选择房屋">
+        <a-select-option v-for="h in housesList" :key="h.id" :value="h.id">
+          {{ h.address }}
+        </a-select-option>
+      </a-select>
+    </a-modal>
     <repair-edit
       ref="repairEdit"
       @close="handleRepairEditClose"
@@ -120,6 +167,7 @@
       :repairData="orderComplaintView.data">
     </order-complaint>
   </a-card>
+  </div>
 </template>
 
 <script>
@@ -129,6 +177,7 @@ import RepairEdit from './RepairEdit'
 import RepairView from './RepairView'
 import OrderEvaluate from './OrderEvaluate'
 import OrderComplaint from './OrderComplaint'
+import { Modal } from 'ant-design-vue'
 import {mapState} from 'vuex'
 import moment from 'moment'
 moment.locale('zh-cn')
@@ -142,6 +191,10 @@ export default {
       repairAdd: {
         visiable: false
       },
+      housesList: [],
+      selectedHouse: {},
+      houseChooserVisible: false,
+      chooseHouseId: undefined,
       repairEdit: {
         visiable: false,
         data: null
@@ -165,6 +218,8 @@ export default {
       dataSource: [],
       selectedRowKeys: [],
       loading: false,
+      timelineVisible: false,
+      timeline: [],
       pagination: {
         pageSizeOptions: ['10', '20', '30', '40', '100'],
         defaultCurrent: 1,
@@ -271,6 +326,10 @@ export default {
               return <a-tag color="yellow">已派修</a-tag>
             case 2:
               return <a-tag color="green">已完成</a-tag>
+            case 3:
+              return <a-tag color="blue">维修中</a-tag>
+            case 4:
+              return <a-tag color="red">已取消</a-tag>
             default:
               return '- -'
           }
@@ -289,14 +348,55 @@ export default {
       }, {
         title: '操作',
         dataIndex: 'operation',
+        width: 200,
         scopedSlots: {customRender: 'operation'}
       }]
     }
   },
   mounted () {
     this.fetch()
+    this.loadHouses()
   },
   methods: {
+    cancelOrder (record) {
+      const that = this
+      Modal.confirm({
+        title: '确定取消这条报修？',
+        content: '取消后需要重新提交报修',
+        onOk () {
+          that.$post('/cos/repair-info/cancel', {id: record.id, remark: '业主取消报修'}).then((r) => {
+            if (r.data.code !== 0) {
+              that.$message.error(r.data.msg || '取消失败')
+              return
+            }
+            that.$message.success('已取消')
+            that.search()
+          })
+        }
+      })
+    },
+    openTimeline (record) {
+      this.$get('/cos/repair-info/timeline', {repairId: record.id}).then((r) => {
+        this.timeline = r.data.data || []
+        this.timelineVisible = true
+      })
+    },
+    timelineColor (action) {
+      switch (action) {
+        case '提交':
+          return 'blue'
+        case '派单':
+          return 'orange'
+        case '接单':
+          return 'purple'
+        case '完工':
+          return 'green'
+        case '取消':
+          return 'red'
+        default:
+          return 'gray'
+      }
+    },
     orderComplaintOpen (row) {
       this.orderComplaintView.data = row
       this.orderComplaintView.visiable = true
@@ -322,20 +422,15 @@ export default {
       this.search()
     },
     orderPay (record) {
-      let data = { outTradeNo: record.code, subject: `${record.createDate}缴费信息`, totalAmount: record.totalPrice, body: '' }
-      this.$post('/cos/pay/alipay', data).then((r) => {
-        // console.log(r.data.msg)
-        // 添加之前先删除一下，如果单页面，页面不刷新，添加进去的内容会一直保留在页面中，二次调用form表单会出错
-        const divForm = document.getElementsByTagName('div')
-        if (divForm.length) {
-          document.body.removeChild(divForm[0])
+      // 模拟支付：先创建支付单，再跳到收银台
+      this.$post('/cos/pay/create', {orderCode: record.code}).then((r) => {
+        if (r.data.code !== 0) {
+          this.$message.warning(r.data.msg || '发起支付失败')
+          return
         }
-        const div = document.createElement('div')
-        div.innerHTML = r.data.msg // data就是接口返回的form 表单字符串
-        // console.log(div.innerHTML)
-        document.body.appendChild(div)
-        document.forms[0].setAttribute('target', '_self') // 新开窗口跳转
-        document.forms[0].submit()
+        this.$router.push({path: '/pay/' + r.data.data.payNo})
+      }).catch(() => {
+        this.$message.error('发起支付失败，请稍后重试')
       })
     },
     view (row) {
@@ -351,7 +446,36 @@ export default {
     toggleAdvanced () {
       this.advanced = !this.advanced
     },
+    loadHouses () {
+      return this.$get('/cos/houses-info/housesListByOwnerId', {userId: this.currentUser.userId}).then((r) => {
+        this.housesList = r.data.data || []
+      })
+    },
     add () {
+      if (this.housesList.length) {
+        this.openRepairAdd()
+      } else {
+        this.loadHouses().then(() => {
+          this.openRepairAdd()
+        })
+      }
+    },
+    openRepairAdd () {
+      if (!this.housesList.length) {
+        this.$message.warning('你还没有绑定房屋，请先在「我的房屋」中添加')
+        return
+      }
+      if (this.housesList.length === 1) {
+        this.selectedHouse = this.housesList[0]
+        this.repairAdd.visiable = true
+        return
+      }
+      this.chooseHouseId = this.housesList[0].id
+      this.houseChooserVisible = true
+    },
+    confirmHouse () {
+      this.selectedHouse = this.housesList.filter(h => h.id === this.chooseHouseId)[0] || this.housesList[0]
+      this.houseChooserVisible = false
       this.repairAdd.visiable = true
     },
     handleRepairAddClose () {
@@ -359,7 +483,7 @@ export default {
     },
     handleRepairAddSuccess () {
       this.repairAdd.visiable = false
-      this.$message.success('新增成功')
+      this.$message.success('报修已提交，维修完成后可在线支付')
       this.search()
     },
     edit (record) {
@@ -481,4 +605,59 @@ export default {
 </script>
 <style lang="less" scoped>
 @import "../../../../static/less/Common";
+
+.op-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+
+  > * {
+    margin-left: 12px;
+  }
+
+  > *:first-child {
+    margin-left: 0;
+  }
+
+  .op-icon {
+    cursor: pointer;
+    font-size: 16px;
+    color: #1890ff;
+  }
+
+  .op-muted {
+    color: #bfbfbf;
+    font-size: 12px;
+  }
+}
+
+.page-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+  border-radius: 8px;
+  padding: 16px 26px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+
+  .banner-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .banner-desc {
+    margin-top: 6px;
+    font-size: 13px;
+    opacity: .85;
+  }
+
+  .banner-icon {
+    font-size: 40px;
+    opacity: .3;
+  }
+}
+
 </style>

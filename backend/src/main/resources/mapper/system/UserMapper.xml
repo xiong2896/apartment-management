@@ -31,6 +31,7 @@
         d.dept_name deptName,
         u.AVATAR,
         u.DESCRIPTION,
+        u.modify_time modifyTime,
         u.LAST_LOGIN_TIME lastLoginTime,
         GROUP_CONCAT(r.role_id) roleId,
         GROUP_CONCAT(r.ROLE_NAME) roleName
@@ -40,9 +41,10 @@
         LEFT JOIN t_user_role ur ON (u.user_id = ur.user_id)
         LEFT JOIN t_role r ON r.role_id = ur.role_id
         WHERE 1 = 1
-        AND u.dept_id = -1
+        <!-- 员工管理：不展示业主账号（业主在“业主管理”里维护） -->
+        AND u.user_id NOT IN (SELECT ur2.user_id FROM t_user_role ur2 WHERE ur2.role_id = 2)
         <if test="user.username != null and user.username != ''">
-            AND u.username = #{user.username}
+            AND u.username LIKE CONCAT('%', #{user.username}, '%')
         </if>
         <if test="user.deptId != null and user.deptId != ''">
             AND d.dept_id = #{user.deptId}

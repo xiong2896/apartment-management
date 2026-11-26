@@ -18,7 +18,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/safety-inspection")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class SafetyInspectionController {
 
     private final ISafetyInspectionService safetyInspectionService;

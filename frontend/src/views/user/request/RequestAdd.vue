@@ -11,13 +11,6 @@
   >
     <a-form :form="form" layout="vertical">
       <a-row :gutter="20">
-        <a-col :span="12">
-          <a-form-item label='选择套餐' v-bind="formItemLayout">
-            <a-select v-model="comboNum" @change="handleChange" style="width: 100%">
-              <a-select-option v-for="(item, index) in comboList" :value="item.code" :key="index">{{ item.name }}</a-select-option>
-            </a-select>
-          </a-form-item>
-        </a-col>
         <a-col :span="24">
           <a-form-item label='备注消息' v-bind="formItemLayout">
             <a-textarea :rows="4" v-decorator="[
@@ -130,7 +123,6 @@ export default {
   },
   mounted () {
     this.getConsumableType()
-    this.getComboData()
   },
   methods: {
     handleChange (value) {
@@ -139,11 +131,6 @@ export default {
           this.dataList = r.data.data
         })
       }
-    },
-    getComboData () {
-      this.$get('/cos/combo-info/list').then((r) => {
-        this.comboList = r.data.data
-      })
     },
     getConsumableType () {
       this.$get('/cos/consumable-type/list').then((r) => {
@@ -180,6 +167,7 @@ export default {
               this.$emit('success')
             }).catch(() => {
               this.loading = false
+              this.$message.error("提交失败，请检查填写内容后重试")
             })
           }
         })

@@ -32,7 +32,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/goods-request")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class GoodsRequestController {
 
     private final IGoodsRequestService goodsRequestService;
@@ -52,6 +52,11 @@ public class GoodsRequestController {
      */
     @GetMapping("/page")
     public R page(Page page, GoodsRequest goodsRequest) {
+        // 业主只能看自己的申请；维修工/物业员工/管理员可看全部（需要审核）
+        cc.mrbird.febs.system.domain.User current = cc.mrbird.febs.common.utils.CurrentUserUtil.getCurrentUser();
+        if (current != null && cc.mrbird.febs.common.utils.CurrentUserUtil.isOwner(current)) {
+            goodsRequest.setUserId(current.getUserId().intValue());
+        }
         return R.ok(goodsRequestService.goodsRequestByPage(page, goodsRequest));
     }
 
@@ -66,6 +71,8 @@ public class GoodsRequestController {
     public R save(GoodsRequest goodsRequest) {
         goodsRequest.setNum("REQ-" + System.currentTimeMillis());
         goodsRequest.setStep(0);
+        // 0 = 待审核，列表“当前流程”列依赖该字段
+        goodsRequest.setProcess(0);
         goodsRequest.setCreateDate(DateUtil.formatDateTime(new Date()));
         OwnerInfo studentInfo = ownerInfoService.getOne(Wrappers.<OwnerInfo>lambdaQuery().eq(OwnerInfo::getUserId, goodsRequest.getUserId()));
         goodsRequest.setUserId(studentInfo.getId());

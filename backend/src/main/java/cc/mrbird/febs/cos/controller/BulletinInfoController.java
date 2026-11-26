@@ -19,7 +19,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/bulletin-info")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class BulletinInfoController {
 
     private final IBulletinInfoService bulletinInfoService;

@@ -27,9 +27,11 @@
                 :labelCol="{span: 5}"
                 :wrapperCol="{span: 18, offset: 1}">
                 <a-select v-model="queryParams.repairStatus" allowClear>
-                  <a-select-option value="0">未派修</a-select-option>
-                  <a-select-option value="1">已派修</a-select-option>
+                  <a-select-option value="0">待派单</a-select-option>
+                  <a-select-option value="1">已派单</a-select-option>
+                  <a-select-option value="3">维修中</a-select-option>
                   <a-select-option value="2">已完成</a-select-option>
+                  <a-select-option value="4">已取消</a-select-option>
                 </a-select>
               </a-form-item>
             </a-col>
@@ -82,10 +84,35 @@
           </template>
         </template>
         <template slot="operation" slot-scope="text, record">
-          <a-icon type="fork" @click="edit(record)" title="修 改"></a-icon>
+          <div class="op-cell">
+            <a-tooltip title="编辑工单">
+              <a-icon type="form" class="op-icon" @click="edit(record)"></a-icon>
+            </a-tooltip>
+            <a v-if="record.repairStatus === 0" @click="openDispatch(record)">派单</a>
+            <a v-if="record.repairStatus === 0 || record.repairStatus === 1" @click="cancelOrder(record)">取消</a>
+            <a @click="openTimeline(record)">进度</a>
+          </div>
         </template>
       </a-table>
     </div>
+
+    <a-modal v-model="dispatchVisible" title="派单" okText="确定派单" cancelText="取消" @ok="doDispatch">
+      <a-select v-model="dispatchWorker" style="width: 100%" placeholder="请选择维修工">
+        <a-select-option v-for="w in workerList" :key="w.id" :value="w.id">{{ w.name }}（{{ w.phone }}）</a-select-option>
+      </a-select>
+    </a-modal>
+
+    <a-modal v-model="timelineVisible" title="工单进度" :footer="null" width="620">
+      <a-timeline v-if="timeline.length">
+        <a-timeline-item v-for="log in timeline" :key="log.id" :color="timelineColor(log.action)">
+          <div><b>{{ log.action }}</b>
+            <span style="color: #999;font-size: 12px;margin-left: 8px">{{ log.createDate }}</span>
+          </div>
+          <div style="color: #666;font-size: 13px;margin-top: 2px">{{ log.remark }}</div>
+        </a-timeline-item>
+      </a-timeline>
+      <div v-else style="color: #999;text-align: center;padding: 20px 0">暂无流转记录</div>
+    </a-modal>
     <repair-add
       v-if="repairAdd.visiable"
       @close="handleRepairAddClose"
@@ -112,6 +139,7 @@ import RangeDate from '@/components/datetime/RangeDate'
 import RepairAdd from './RepairAdd'
 import RepairEdit from './RepairEdit'
 import RepairView from './RepairView'
+import { Modal } from 'ant-design-vue'
 import {mapState} from 'vuex'
 import moment from 'moment'
 moment.locale('zh-cn')
@@ -140,6 +168,12 @@ export default {
       dataSource: [],
       selectedRowKeys: [],
       loading: false,
+      dispatchVisible: false,
+      dispatchWorker: undefined,
+      dispatchRecord: null,
+      workerList: [],
+      timelineVisible: false,
+      timeline: [],
       pagination: {
         pageSizeOptions: ['10', '20', '30', '40', '100'],
         defaultCurrent: 1,
@@ -246,6 +280,10 @@ export default {
               return <a-tag color="yellow">已派修</a-tag>
             case 2:
               return <a-tag color="green">已完成</a-tag>
+            case 3:
+              return <a-tag color="blue">维修中</a-tag>
+            case 4:
+              return <a-tag color="red">已取消</a-tag>
             default:
               return '- -'
           }
@@ -264,6 +302,7 @@ export default {
       }, {
         title: '操作',
         dataIndex: 'operation',
+        width: 190,
         scopedSlots: {customRender: 'operation'}
       }]
     }
@@ -272,6 +311,71 @@ export default {
     this.fetch()
   },
   methods: {
+    openDispatch (record) {
+      this.dispatchRecord = record
+      this.dispatchWorker = record.worker || undefined
+      this.$get('/cos/worker-info/list/all').then((r) => {
+        this.workerList = r.data.data || []
+        this.dispatchVisible = true
+      })
+    },
+    doDispatch () {
+      if (!this.dispatchWorker) {
+        this.$message.warning('请选择维修工')
+        return
+      }
+      this.$post('/cos/repair-info/dispatch', {
+        id: this.dispatchRecord.id,
+        worker: this.dispatchWorker
+      }).then((r) => {
+        if (r.data.code !== 0) {
+          this.$message.error(r.data.msg || '派单失败')
+          return
+        }
+        this.dispatchVisible = false
+        this.$message.success('派单成功')
+        this.search()
+      }).catch(() => this.$message.error('派单失败'))
+    },
+    cancelOrder (record) {
+      const that = this
+      Modal.confirm({
+        title: '确定取消该工单？',
+        content: '取消后业主需要重新报修',
+        onOk () {
+          that.$post('/cos/repair-info/cancel', {id: record.id, remark: '管理员取消'}).then((r) => {
+            if (r.data.code !== 0) {
+              that.$message.error(r.data.msg || '取消失败')
+              return
+            }
+            that.$message.success('已取消')
+            that.search()
+          })
+        }
+      })
+    },
+    openTimeline (record) {
+      this.$get('/cos/repair-info/timeline', {repairId: record.id}).then((r) => {
+        this.timeline = r.data.data || []
+        this.timelineVisible = true
+      })
+    },
+    timelineColor (action) {
+      switch (action) {
+        case '提交':
+          return 'blue'
+        case '派单':
+          return 'orange'
+        case '接单':
+          return 'purple'
+        case '完工':
+          return 'green'
+        case '取消':
+          return 'red'
+        default:
+          return 'gray'
+      }
+    },
     view (row) {
       this.repairView.data = row
       this.repairView.visiable = true
@@ -414,4 +518,25 @@ export default {
 </script>
 <style lang="less" scoped>
 @import "../../../../static/less/Common";
+
+.op-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+
+  > * {
+    margin-left: 14px;
+  }
+
+  > *:first-child {
+    margin-left: 0;
+  }
+
+  .op-icon {
+    cursor: pointer;
+    font-size: 16px;
+    color: #1890ff;
+  }
+}
 </style>

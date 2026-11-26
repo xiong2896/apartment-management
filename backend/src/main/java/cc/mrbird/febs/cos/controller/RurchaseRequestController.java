@@ -18,7 +18,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/rurchase-request")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class RurchaseRequestController {
 
     private final IRurchaseRequestService rurchaseRequestService;

@@ -1,89 +1,52 @@
 <template>
-  <a-card :bordered="false" class="card-area">
-    <div :class="advanced ? 'search' : null">
-      <!-- 搜索区域 -->
-      <a-form layout="horizontal">
-        <a-row >
-        <div :class="advanced ? null: 'fold'">
-            <a-col :md="12" :sm="24" >
-              <a-form-item
-                label="用户名"
-                :labelCol="{span: 5}"
-                :wrapperCol="{span: 18, offset: 1}">
-                <a-input v-model="queryParams.username"/>
-              </a-form-item>
-            </a-col>
-            <a-col :md="12" :sm="24" >
-              <a-form-item
-                label="小组"
-                :labelCol="{span: 5}"
-                :wrapperCol="{span: 18, offset: 1}">
-                <dept-input-tree @change="handleDeptChange"
-                                 ref="deptTree">
-                </dept-input-tree>
-              </a-form-item>
-            </a-col>
-          <template v-if="advanced">
-            <a-col :md="12" :sm="24" >
-              <a-form-item
-                label="创建时间"
-                :labelCol="{span: 5}"
-                :wrapperCol="{span: 18, offset: 1}">
-                <range-date @change="handleDateChange" ref="createTime"></range-date>
-              </a-form-item>
-            </a-col>
-          </template>
-        </div>
-          <span style="float: right; margin-top: 3px;">
-            <a-button type="primary" @click="search">查询</a-button>
-            <a-button style="margin-left: 8px" @click="reset">重置</a-button>
-             <a @click="toggleAdvanced" style="margin-left: 8px">
-              {{advanced ? '收起' : '展开'}}
-              <a-icon :type="advanced ? 'up' : 'down'" />
-            </a>
-          </span>
-        </a-row>
-      </a-form>
-    </div>
-    <div>
-      <div class="operator">
-        <a-button type="primary" ghost @click="add" v-hasPermission="['user:add']">新增</a-button>
-        <a-button @click="batchDelete" v-hasPermission="['user:delete']">删除</a-button>
-        <a-dropdown v-hasAnyPermission="['user:reset','user:export']">
-          <a-menu slot="overlay">
-            <a-menu-item v-hasPermission="['user:reset']" key="password-reset" @click="resetPassword">密码重置</a-menu-item>
-            <a-menu-item v-hasPermission="['user:export']" key="export-data" @click="exportExcel">导出Excel</a-menu-item>
-          </a-menu>
-          <a-button>
-            更多操作 <a-icon type="down" />
-          </a-button>
-        </a-dropdown>
+  <a-card :bordered="false" class="staff-page">
+    <!-- 搜索区 -->
+    <div class="search-bar">
+      <div class="search-item">
+        <span class="search-label">员工账号</span>
+        <a-input v-model="queryParams.username" placeholder="请输入员工账号" allowClear/>
       </div>
-      <!-- 表格区域 -->
-      <a-table ref="TableInfo"
-               :columns="columns"
-               :dataSource="dataSource"
-               :pagination="pagination"
-               :loading="loading"
-               :rowSelection="{selectedRowKeys: selectedRowKeys, onChange: onSelectChange}"
-               :scroll="{ x: 900 }"
-               @change="handleTableChange">
-        <template slot="email" slot-scope="text, record">
-          <a-popover placement="topLeft">
-            <template slot="content">
-              <div>{{text}}</div>
-            </template>
-            <p style="width: 150px;margin-bottom: 0">{{text}}</p>
-          </a-popover>
-        </template>
-        <template slot="operation" slot-scope="text, record">
-          <a-icon v-hasPermission="['user:update']" type="setting" theme="twoTone" twoToneColor="#4a9ff5" @click="edit(record)" title="修改用户"></a-icon>
-          &nbsp;
-          <a-icon v-hasPermission="['user:view']" type="eye" theme="twoTone" twoToneColor="#42b983" @click="view(record)" title="查看"></a-icon>
-          <a-badge v-hasNoPermission="['user:update','user:view']" status="warning" text="无权限"></a-badge>
-        </template>
-      </a-table>
+      <div class="search-item">
+        <span class="search-label">所属部门</span>
+        <dept-input-tree @change="handleDeptChange" ref="deptTree"></dept-input-tree>
+      </div>
+      <div class="search-actions">
+        <a-button type="primary" icon="search" @click="search">查询</a-button>
+        <a-button style="margin-left: 8px" @click="reset">重置</a-button>
+      </div>
     </div>
+
+    <!-- 工具条 -->
+    <div class="toolbar">
+      <a-button type="primary" icon="plus" @click="add" v-hasPermission="['user:add']">新增员工</a-button>
+      <a-tag color="blue" class="total-tag">员工总数：{{ pagination.total || 0 }}</a-tag>
+      <div class="toolbar-right">
+        <a @click="batchDelete" v-hasPermission="['user:delete']">删除</a>
+        <a-divider type="vertical"/>
+        <a @click="resetPassword" v-hasPermission="['user:reset']">密码重置</a>
+        <a-divider type="vertical"/>
+        <a @click="exportExcel" v-hasPermission="['user:export']">导出Excel</a>
+      </div>
+    </div>
+
+    <!-- 表格区域 -->
+    <a-table ref="TableInfo"
+             :columns="columns"
+             :dataSource="dataSource"
+             :pagination="pagination"
+             :loading="loading"
+             :rowSelection="{selectedRowKeys: selectedRowKeys, onChange: onSelectChange}"
+             @change="handleTableChange">
+      <template slot="status" slot-scope="text">
+        <a-tag :color="text === '1' ? 'green' : 'red'">{{ text === '1' ? '启用' : '禁用' }}</a-tag>
+      </template>
+      <template slot="operation" slot-scope="text, record">
+        <a v-hasPermission="['user:update']" @click="edit(record)">编辑</a>
+        <a-divider type="vertical"/>
+        <a v-hasPermission="['user:view']" @click="view(record)">详情</a>
+        <a-badge v-hasNoPermission="['user:update','user:view']" status="warning" text="无权限"/>
+      </template>
+    </a-table>
     <!-- 用户信息查看 -->
     <user-info
       :userInfoData="userInfo.data"
@@ -152,72 +115,37 @@ export default {
       sortedInfo = sortedInfo || {}
       filteredInfo = filteredInfo || {}
       return [{
-        title: '用户名',
+        title: '员工账号',
         dataIndex: 'username',
         sorter: true,
         sortOrder: sortedInfo.columnKey === 'username' && sortedInfo.order
       }, {
-        title: '性别',
-        dataIndex: 'ssex',
-        customRender: (text, row, index) => {
-          switch (text) {
-            case '0':
-              return '男'
-            case '1':
-              return '女'
-            case '2':
-              return '保密'
-            default:
-              return text
-          }
-        },
-        filters: [
-          { text: '男', value: '0' },
-          { text: '女', value: '1' },
-          { text: '保密', value: '2' }
-        ],
-        filterMultiple: false,
-        filteredValue: filteredInfo.ssex || null,
-        onFilter: (value, record) => record.ssex.includes(value)
+        title: '手机号',
+        dataIndex: 'mobile',
+        customRender: (text) => text || '- -'
       }, {
-        title: '邮箱',
-        dataIndex: 'email',
-        scopedSlots: { customRender: 'email' },
-        width: 100
-      }, {
-        title: '小组',
-        dataIndex: 'deptName'
-      }, {
-        title: '电话',
-        dataIndex: 'mobile'
+        title: '所属部门',
+        dataIndex: 'deptName',
+        customRender: (text) => text || '- -'
       }, {
         title: '状态',
         dataIndex: 'status',
-        customRender: (text, row, index) => {
-          switch (text) {
-            case '0':
-              return <a-tag color="red">锁定</a-tag>
-            case '1':
-              return <a-tag color="cyan">有效</a-tag>
-            default:
-              return text
-          }
-        },
+        scopedSlots: { customRender: 'status' },
         filters: [
-          { text: '有效', value: '1' },
-          { text: '锁定', value: '0' }
+          { text: '启用', value: '1' },
+          { text: '禁用', value: '0' }
         ],
         filterMultiple: false,
         filteredValue: filteredInfo.status || null,
-        onFilter: (value, record) => record.status.includes(value)
+        onFilter: (value, record) => (record.status || '') === value
       }, {
-        title: '创建时间',
-        dataIndex: 'createTime',
-        sorter: true,
-        sortOrder: sortedInfo.columnKey === 'createTime' && sortedInfo.order
+        title: '最后操作时间',
+        dataIndex: 'modifyTime',
+        customRender: (text, row) => text || row.createTime || '- -'
       }, {
         title: '操作',
         dataIndex: 'operation',
+        width: 140,
         scopedSlots: { customRender: 'operation' }
       }]
     }
@@ -426,4 +354,58 @@ export default {
 </script>
 <style lang="less" scoped>
 @import "../../../../static/less/Common";
+
+.staff-page {
+  .search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 4px 0 16px;
+    border-bottom: 1px solid #f0f0f0;
+    margin-bottom: 16px;
+  }
+
+  .search-item {
+    display: flex;
+    align-items: center;
+    margin-right: 28px;
+    margin-bottom: 8px;
+
+    .search-label {
+      color: rgba(0, 0, 0, .65);
+      margin-right: 10px;
+      white-space: nowrap;
+    }
+
+    .ant-input {
+      width: 180px;
+    }
+
+    .dept-input-tree,
+    .ant-select {
+      width: 180px;
+    }
+  }
+
+  .search-actions {
+    margin-left: auto;
+    margin-bottom: 8px;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+
+    .total-tag {
+      margin-left: 16px;
+      border-radius: 12px;
+    }
+
+    .toolbar-right {
+      margin-left: auto;
+      font-size: 13px;
+    }
+  }
+}
 </style>

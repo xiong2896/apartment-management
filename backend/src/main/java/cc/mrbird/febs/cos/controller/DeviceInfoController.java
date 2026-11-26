@@ -20,7 +20,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/device-info")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class DeviceInfoController {
 
     private final IDeviceInfoService deviceInfoService;

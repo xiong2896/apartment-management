@@ -27,9 +27,11 @@
                 :labelCol="{span: 5}"
                 :wrapperCol="{span: 18, offset: 1}">
                 <a-select v-model="queryParams.repairStatus" allowClear>
-                  <a-select-option value="0">未派修</a-select-option>
-                  <a-select-option value="1">已派修</a-select-option>
+                  <a-select-option value="0">待派单</a-select-option>
+                  <a-select-option value="1">已派单</a-select-option>
+                  <a-select-option value="3">维修中</a-select-option>
                   <a-select-option value="2">已完成</a-select-option>
+                  <a-select-option value="4">已取消</a-select-option>
                 </a-select>
               </a-form-item>
             </a-col>
@@ -82,10 +84,40 @@
           </template>
         </template>
         <template slot="operation" slot-scope="text, record">
-          <a-icon type="fork" @click="edit(record)" title="修 改"></a-icon>
+          <div class="op-cell">
+            <a v-if="record.repairStatus === 1" @click="acceptOrder(record)">接单</a>
+            <a v-if="record.repairStatus === 3" @click="openFinish(record)">完工</a>
+            <a-tooltip v-if="record.repairStatus !== 1 && record.repairStatus !== 3" title="编辑工单">
+              <a-icon type="form" class="op-icon" @click="edit(record)"></a-icon>
+            </a-tooltip>
+            <a @click="openTimeline(record)">进度</a>
+          </div>
         </template>
       </a-table>
     </div>
+
+    <a-modal v-model="finishVisible" title="提交完工" okText="确认完工" cancelText="取消" @ok="doFinish">
+      <a-form layout="vertical">
+        <a-form-item label="维修费用（元）">
+          <a-input-number v-model="finishPrice" :min="0" :precision="2" style="width: 100%" placeholder="请填写本次维修费用"/>
+        </a-form-item>
+        <a-form-item label="维修说明（选填）">
+          <a-textarea v-model="finishRemark" :rows="3" placeholder="例如：更换水龙头一只，已测试无渗漏"/>
+        </a-form-item>
+      </a-form>
+    </a-modal>
+
+    <a-modal v-model="timelineVisible" title="工单进度" :footer="null" width="620">
+      <a-timeline v-if="timeline.length">
+        <a-timeline-item v-for="log in timeline" :key="log.id" :color="timelineColor(log.action)">
+          <div><b>{{ log.action }}</b>
+            <span style="color: #999;font-size: 12px;margin-left: 8px">{{ log.createDate }}</span>
+          </div>
+          <div style="color: #666;font-size: 13px;margin-top: 2px">{{ log.remark }}</div>
+        </a-timeline-item>
+      </a-timeline>
+      <div v-else style="color: #999;text-align: center;padding: 20px 0">暂无流转记录</div>
+    </a-modal>
     <repair-add
       v-if="repairAdd.visiable"
       @close="handleRepairAddClose"
@@ -140,6 +172,12 @@ export default {
       dataSource: [],
       selectedRowKeys: [],
       loading: false,
+      finishVisible: false,
+      finishPrice: undefined,
+      finishRemark: '',
+      finishRecord: null,
+      timelineVisible: false,
+      timeline: [],
       pagination: {
         pageSizeOptions: ['10', '20', '30', '40', '100'],
         defaultCurrent: 1,
@@ -246,6 +284,10 @@ export default {
               return <a-tag color="yellow">已派修</a-tag>
             case 2:
               return <a-tag color="green">已完成</a-tag>
+            case 3:
+              return <a-tag color="blue">维修中</a-tag>
+            case 4:
+              return <a-tag color="red">已取消</a-tag>
             default:
               return '- -'
           }
@@ -264,6 +306,7 @@ export default {
       }, {
         title: '操作',
         dataIndex: 'operation',
+        width: 170,
         scopedSlots: {customRender: 'operation'}
       }]
     }
@@ -272,6 +315,63 @@ export default {
     this.fetch()
   },
   methods: {
+    acceptOrder (record) {
+      this.$post('/cos/repair-info/accept', {id: record.id}).then((r) => {
+        if (r.data.code !== 0) {
+          this.$message.error(r.data.msg || '接单失败')
+          return
+        }
+        this.$message.success('接单成功，请尽快上门维修')
+        this.search()
+      }).catch(() => this.$message.error('接单失败'))
+    },
+    openFinish (record) {
+      this.finishRecord = record
+      this.finishPrice = record.totalPrice
+      this.finishRemark = ''
+      this.finishVisible = true
+    },
+    doFinish () {
+      if (this.finishPrice === undefined || this.finishPrice === null || this.finishPrice === '') {
+        this.$message.warning('请填写维修费用')
+        return
+      }
+      this.$post('/cos/repair-info/finish', {
+        id: this.finishRecord.id,
+        totalPrice: this.finishPrice,
+        remark: this.finishRemark
+      }).then((r) => {
+        if (r.data.code !== 0) {
+          this.$message.error(r.data.msg || '完工提交失败')
+          return
+        }
+        this.finishVisible = false
+        this.$message.success('已提交完工，等待业主支付')
+        this.search()
+      }).catch(() => this.$message.error('完工提交失败'))
+    },
+    openTimeline (record) {
+      this.$get('/cos/repair-info/timeline', {repairId: record.id}).then((r) => {
+        this.timeline = r.data.data || []
+        this.timelineVisible = true
+      })
+    },
+    timelineColor (action) {
+      switch (action) {
+        case '提交':
+          return 'blue'
+        case '派单':
+          return 'orange'
+        case '接单':
+          return 'purple'
+        case '完工':
+          return 'green'
+        case '取消':
+          return 'red'
+        default:
+          return 'gray'
+      }
+    },
     view (row) {
       this.repairView.data = row
       this.repairView.visiable = true
@@ -415,4 +515,25 @@ export default {
 </script>
 <style lang="less" scoped>
 @import "../../../../static/less/Common";
+
+.op-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+
+  > * {
+    margin-left: 14px;
+  }
+
+  > *:first-child {
+    margin-left: 0;
+  }
+
+  .op-icon {
+    cursor: pointer;
+    font-size: 16px;
+    color: #1890ff;
+  }
+}
 </style>

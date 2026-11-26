@@ -1,5 +1,14 @@
 <template>
-  <a-card :bordered="false" class="card-area">
+  <div class="page-wrap">
+    <div class="page-banner" style="background: linear-gradient(135deg, #1890ff 0%, #36cfc9 100%)">
+      <div>
+        <div class="banner-title">我的房屋</div>
+        <div class="banner-desc">名下房屋档案，支持查询与报修登记</div>
+      </div>
+      <a-icon class="banner-icon" type="home"/>
+    </div>
+    <a-card :bordered="false" class="card-area">
+
     <div :class="advanced ? 'search' : null">
       <!-- 搜索区域 -->
       <a-form layout="horizontal">
@@ -107,6 +116,7 @@
       :housesData="housesView.data">
     </houses-view>
   </a-card>
+  </div>
 </template>
 
 <script>
@@ -400,4 +410,33 @@ export default {
 </script>
 <style lang="less" scoped>
 @import "../../../../static/less/Common";
+
+.page-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+  border-radius: 8px;
+  padding: 16px 26px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+
+  .banner-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .banner-desc {
+    margin-top: 6px;
+    font-size: 13px;
+    opacity: .85;
+  }
+
+  .banner-icon {
+    font-size: 40px;
+    opacity: .3;
+  }
+}
+
 </style>

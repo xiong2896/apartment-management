@@ -160,6 +160,7 @@ export default {
             this.$emit('success')
           }).catch(() => {
             this.loading = false
+            this.$message.error("提交失败，请检查填写内容后重试")
           })
         }
       })

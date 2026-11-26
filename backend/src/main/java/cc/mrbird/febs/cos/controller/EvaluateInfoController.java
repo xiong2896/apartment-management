@@ -18,7 +18,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/evaluate-info")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class EvaluateInfoController {
 
     private final IEvaluateInfoService evaluateInfoService;

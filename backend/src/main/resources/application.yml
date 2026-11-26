@@ -52,7 +52,7 @@ spring:
         # 数据源-1，名称为 primary
         primary:
           username: root
-          password: 123456
+          password: 289629
           driver-class-name: com.mysql.cj.jdbc.Driver
           url: jdbc:mysql://127.0.0.1:3306/apartment_repair_cos?useUnicode=true&characterEncoding=UTF-8&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=Asia/Shanghai
         # 数据源-2，名称为 test
@@ -74,7 +74,7 @@ spring:
   redis:
     host: 127.0.0.1
     port: 6379
-    password:
+    password: 289629
     jedis:
       pool:
         min-idle: 8
@@ -111,7 +111,14 @@ febs:
       insert:
         num: 1000
   shiro:
-    # 后端免认证接口 url
-    anonUrl: /login,/logout/**,/regist,/regist/user,/user/check/**,/file/**,/api/**,/imagesWeb/**,/cos/enterprise-info/**,/cos/**,/minio/**,/registUser
+    # 后端免认证接口 url（注意：/cos/** 不可放开，否则未登录即可读写全部业务数据）
+    anonUrl: /login,/logout/**,/regist,/regist/user,/user/check/**,/file/**,/imagesWeb/**,/minio/**,/registUser
     # token有效期，单位秒
     jwtTimeOut: 3600
+
+# 文件上传（原代码把路径写死成作者本机 G:/Project/...，这里改成可配置）
+file:
+  # 上传文件的保存目录，末尾不要带斜杠
+  upload-path: D:/apartment_repair_cos/upload
+  # 对外访问前缀，与 MyWebMvcConfigurerAdapter 中的 resourceHandler 保持一致
+  access-prefix: /imagesWeb/

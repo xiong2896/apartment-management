@@ -3,7 +3,6 @@ package cc.mrbird.febs.common.utils;
 
 import javax.crypto.Cipher;
 import java.security.Key;
-import java.security.Security;
 
 public class EncryptUtil {
 
@@ -47,7 +46,6 @@ public class EncryptUtil {
     }
 
     EncryptUtil(String strKey) throws Exception {
-        Security.addProvider(new com.sun.crypto.provider.SunJCE());
         Key key = getKey(strKey.getBytes());
 
         encryptCipher = Cipher.getInstance("DES");

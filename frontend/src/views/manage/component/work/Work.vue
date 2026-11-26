@@ -94,7 +94,7 @@ export default {
     },
     selectBulletinDetail () {
       this.$get(`/cos/staff-info/selectBulletinDetail/${this.currentUser.userId}`).then((r) => {
-        this.userInfo = r.data.user
+        this.userInfo = r.data.user || {}
         this.newsList = r.data.bulletin
         if (this.newsList.length !== 0) {
           this.newsContent = `《${this.newsList[0].title}》 ${this.newsList[0].content.slice(0, 65)}`

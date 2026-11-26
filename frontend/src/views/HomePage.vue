@@ -1,5 +1,18 @@
 <template>
   <div :class="[multipage === true ? 'multi-page':'single-page', 'not-menu-page', 'home-page']">
+    <a-row :gutter="16" class="stat-row">
+      <a-col :span="6" v-for="card in statCards" :key="card.label">
+        <div class="stat-card" :style="{background: card.bg}">
+          <div class="stat-icon">
+            <a-icon :type="card.icon"/>
+          </div>
+          <div class="stat-body">
+            <div class="stat-num">{{ card.value }}</div>
+            <div class="stat-label">{{ card.label }}</div>
+          </div>
+        </div>
+      </a-col>
+    </a-row>
     <a-row :gutter="8" class="head-info" v-if="user.roleId == 74">
       <a-card class="head-info-card">
         <a-col :span="12">
@@ -73,9 +86,18 @@
           </div>
         </a-card>
         <a-carousel effect="fade" style="margin-top: 35px">
-          <div style="width: 100%;height: 300px"><img :src="'http://127.0.0.1:9527/imagesWeb/1.jpg'" style="width: 100%;height: 100%;object-fit:cover;" /></div>
-          <div style="width: 100%;height: 300px"><img :src="'http://127.0.0.1:9527/imagesWeb/2.jpg'" style="width: 100%;height: 100%;object-fit:cover;" /></div>
-          <div style="width: 100%;height: 300px"><img :src="'http://127.0.0.1:9527/imagesWeb/3.jpg'" style="width: 100%;height: 100%;object-fit:cover;" /></div>
+          <div class="banner-item banner-1">
+            <div class="banner-title">线上报修 · 一键上门</div>
+            <div class="banner-desc">房屋报修、进度跟踪、在线评价，全流程线上化</div>
+          </div>
+          <div class="banner-item banner-2">
+            <div class="banner-title">设施巡检 · 防患未然</div>
+            <div class="banner-desc">定期巡检公共设施，发现异常即时上报</div>
+          </div>
+          <div class="banner-item banner-3">
+            <div class="banner-title">费用透明 · 在线支付</div>
+            <div class="banner-desc">维修费用明码标价，完工后在线结算</div>
+          </div>
         </a-carousel>
       </a-col>
     </a-row>
@@ -144,7 +166,8 @@ export default {
       lastLoginTime: '',
       welcomeMessage: '',
       notifyList: [],
-      bulletinList: []
+      bulletinList: [],
+      repairCounts: {}
     }
   },
   computed: {
@@ -154,9 +177,30 @@ export default {
     }),
     avatar () {
       return `static/avatar/${this.user.avatar}`
+    },
+    statCards () {
+      const total = Object.keys(this.repairCounts).reduce((sum, key) => sum + Number(this.repairCounts[key] || 0), 0)
+      return [
+        {label: '工单总数', value: total, icon: 'audit', bg: 'linear-gradient(135deg, #1890ff 0%, #40a9ff 100%)'},
+        {label: '待派单', value: this.repairCounts[0] || 0, icon: 'clock-circle', bg: 'linear-gradient(135deg, #fa8c16 0%, #ffc069 100%)'},
+        {label: '维修中', value: this.repairCounts[3] || 0, icon: 'tool', bg: 'linear-gradient(135deg, #722ed1 0%, #b37feb 100%)'},
+        {label: '已完成', value: this.repairCounts[2] || 0, icon: 'check-circle', bg: 'linear-gradient(135deg, #1f9d55 0%, #7ac142 100%)'}
+      ]
     }
   },
   methods: {
+    loadRepairCounts () {
+      this.$get('/cos/repair-info/count').then((r) => {
+        const list = r.data.data || []
+        const counts = {}
+        list.forEach((item) => {
+          counts[item.status] = item.num
+        })
+        this.repairCounts = counts
+      }).catch(() => {
+        this.repairCounts = {}
+      })
+    },
     getBulletinList () {
       this.$get('/cos/bulletin-info/list').then((r) => {
         this.bulletinList = r.data.data
@@ -215,6 +259,7 @@ export default {
   mounted () {
     // this.queryNotifyByUser()
     this.getBulletinList()
+    this.loadRepairCounts()
     this.welcomeMessage = this.welcome()
     this.$get(`index/${this.user.username}`).then((r) => {
       let data = r.data.data
@@ -381,5 +426,79 @@ export default {
       }
     }
   }
+}
+.stat-row {
+  margin-bottom: 16px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  padding: 20px 24px;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .09);
+
+  .stat-icon {
+    width: 56px;
+    height: 56px;
+    line-height: 56px;
+    text-align: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .22);
+    font-size: 26px;
+    flex: none;
+  }
+
+  .stat-body {
+    margin-left: 18px;
+  }
+
+  .stat-num {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .stat-label {
+    margin-top: 4px;
+    font-size: 13px;
+    opacity: .85;
+  }
+}
+
+.banner-item {
+  width: 100%;
+  height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 48px;
+  color: #fff;
+  box-sizing: border-box;
+
+  .banner-title {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 2px;
+  }
+
+  .banner-desc {
+    margin-top: 12px;
+    font-size: 14px;
+    opacity: .85;
+  }
+}
+
+.banner-1 {
+  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
+}
+
+.banner-2 {
+  background: linear-gradient(135deg, #13c2c2 0%, #36cfc9 100%);
+}
+
+.banner-3 {
+  background: linear-gradient(135deg, #2f54eb 0%, #597ef7 100%);
 }
 </style>

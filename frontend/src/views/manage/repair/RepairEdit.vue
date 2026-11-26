@@ -62,9 +62,11 @@
           <span v-if="repairData.repairType == 9">消防设施</span>
         </a-col>
         <a-col :span="8"><b>维修状态：</b>
-          <span v-if="repairData.repairStatus == 0">未派修</span>
-          <span v-if="repairData.repairStatus == 1">已派修</span>
-          <span v-if="repairData.repairStatus == 2">已完成</span>
+          <a-select v-model="repairData.repairStatus" style="width: 120px">
+            <a-select-option :value="0">未派修</a-select-option>
+            <a-select-option :value="1">已派修</a-select-option>
+            <a-select-option :value="2">已完成</a-select-option>
+          </a-select>
         </a-col>
         <a-col :span="8"><b>创建时间：</b>
           {{ repairData.createDate }}
@@ -93,7 +95,8 @@
           {{ repairData.repairDate }}
         </a-col>
         <a-col :span="8"><b>总价格：</b>
-          {{ repairData.totalPrice }} 元
+          <a-input-number v-model="repairData.totalPrice" :min="0" :precision="2" style="width: 110px"/>
+          元
         </a-col>
         <a-col :span="8"><b>支付时间：</b>
           {{ repairData.payDate }}
@@ -125,11 +128,10 @@
             <a-select-option v-for="(item, index) in workerList" :value="item.id" :key="index">{{ item.name }}</a-select-option>
           </a-select>
         </a-col>
-        <a-col :span="3">
-          <a-button key="back" @click="handleSubmit">
-            提交
-          </a-button>
-        </a-col>
+      </a-row>
+      <a-row style="padding: 10px 24px 24px" type="flex" justify="end">
+        <a-button key="cancel" style="margin-right: 8px" @click="onClose">取消</a-button>
+        <a-button key="submit" type="primary" @click="handleSubmit">保存</a-button>
       </a-row>
     </div>
   </a-modal>
@@ -231,18 +233,20 @@ export default {
       this.$emit('close')
     },
     handleSubmit () {
-      let data = Object.assign(this.repairData, {})
+      const data = Object.assign({}, this.repairData)
+      const hasWorker = data.worker !== null && data.worker !== undefined
       if (this.workerId !== null) {
         data.worker = this.workerId
-        this.$put('/cos/repair-info', data).then((r) => {
-          this.workerId = null
-          this.$emit('success')
-        }).catch(() => {
-          this.loading = false
-        })
-      } else {
-        this.$message.warning('请选择工作人员！')
+      } else if (!hasWorker && data.repairStatus > 0) {
+        this.$message.warning('请先选择维修员工')
+        return
       }
+      this.$put('/cos/repair-info', data).then(() => {
+        this.workerId = null
+        this.$emit('success')
+      }).catch(() => {
+        this.loading = false
+      })
     }
   }
 }

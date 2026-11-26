@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  * @author FanK
  */
 @Service
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class RepairInfoServiceImpl extends ServiceImpl<RepairInfoMapper, RepairInfo> implements IRepairInfoService {
 
     private final IHousesInfoService housesInfoService;

@@ -1,5 +1,14 @@
 <template>
-  <a-card :bordered="false" class="card-area">
+  <div class="page-wrap">
+    <div class="page-banner" style="background: linear-gradient(135deg, #722ed1 0%, #b37feb 100%)">
+      <div>
+        <div class="banner-title">申请记录</div>
+        <div class="banner-desc">提交物品领用申请，实时跟踪审核进度</div>
+      </div>
+      <a-icon class="banner-icon" type="file-text"/>
+    </div>
+    <a-card :bordered="false" class="card-area">
+
     <div :class="advanced ? 'search' : null">
       <!-- 搜索区域 -->
       <a-form layout="horizontal">
@@ -82,6 +91,7 @@
       :requestData="requestView.data">
     </request-view>
   </a-card>
+  </div>
 </template>
 
 <script>
@@ -361,4 +371,33 @@ export default {
 </script>
 <style lang="less" scoped>
 @import "../../../../static/less/Common";
+
+.page-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+  border-radius: 8px;
+  padding: 16px 26px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+
+  .banner-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .banner-desc {
+    margin-top: 6px;
+    font-size: 13px;
+    opacity: .85;
+  }
+
+  .banner-icon {
+    font-size: 40px;
+    opacity: .3;
+  }
+}
+
 </style>

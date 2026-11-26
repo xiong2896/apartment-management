@@ -21,7 +21,7 @@ import java.math.BigDecimal;
  */
 @RestController
 @RequestMapping("/cos/stock-info")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class StockInfoController {
 
     private final IStockInfoService stockInfoService;

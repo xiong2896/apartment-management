@@ -94,47 +94,84 @@ export default {
         series: [],
         chartOptions: {
           chart: {
-            shadow: {
-              enabled: true,
-              color: '#000',
-              top: 18,
-              left: 7,
-              blur: 10,
-              opacity: 1
-            },
-            toolbar: {
-              show: false
+            toolbar: {show: false},
+            fontFamily: 'inherit',
+            dropShadow: {enabled: true, top: 6, left: 0, blur: 8, color: '#000', opacity: 0.06}
+          },
+          colors: ['#ff7875', '#36cfc9'],
+          dataLabels: {
+            enabled: true,
+            offsetY: -6,
+            background: {enabled: false},
+            style: {fontSize: '11px', fontWeight: 600, colors: ['#ff7875', '#13c2c2']}
+          },
+          stroke: {curve: 'smooth', width: 3},
+          markers: {size: 0, hover: {size: 5}},
+          grid: {
+            borderColor: '#f0f0f0',
+            strokeDashArray: 4,
+            padding: {left: 8, right: 8, top: 0, bottom: 0}
+          },
+          xaxis: {
+            axisBorder: {show: false},
+            axisTicks: {show: false},
+            labels: {style: {colors: '#8c8c8c', fontSize: '12px'}}
+          },
+          yaxis: {
+            labels: {
+              style: {colors: '#8c8c8c', fontSize: '12px'},
+              formatter: (val) => (val === null || val === undefined ? '' : Math.round(val) + '°')
             }
           },
-          colors: ['#f5564e', '#35d0ba'],
-          dataLabels: {
-            enabled: true
+          legend: {
+            position: 'top',
+            horizontalAlign: 'right',
+            fontSize: '12px',
+            markers: {radius: 6},
+            itemMargin: {horizontal: 10}
           },
-          stroke: {
-            curve: 'smooth'
-          },
-          markers: {
-            size: 4
-          },
-          xaxis: {},
-          yaxis: {}
+          tooltip: {theme: 'light'}
         }
       },
       future: {
         series: [],
         chartOptions: {
           chart: {
-            toolbar: {
-              show: false
+            toolbar: {show: false},
+            fontFamily: 'inherit',
+            dropShadow: {enabled: true, top: 6, left: 0, blur: 8, color: '#1890ff', opacity: 0.12}
+          },
+          colors: ['#1890ff'],
+          dataLabels: {enabled: false},
+          stroke: {curve: 'smooth', width: 3},
+          fill: {
+            type: 'gradient',
+            gradient: {
+              shadeIntensity: 1,
+              opacityFrom: 0.45,
+              opacityTo: 0.02,
+              stops: [0, 90, 100]
             }
           },
-          dataLabels: {
-            enabled: false
+          markers: {size: 0, hover: {size: 5}},
+          grid: {
+            borderColor: '#f0f0f0',
+            strokeDashArray: 4,
+            padding: {left: 8, right: 8}
           },
-          stroke: {
-            curve: 'smooth'
+          xaxis: {
+            axisBorder: {show: false},
+            axisTicks: {show: false},
+            tickAmount: 6,
+            labels: {style: {colors: '#8c8c8c', fontSize: '12px'}}
           },
-          xaxis: {}
+          yaxis: {
+            labels: {
+              style: {colors: '#8c8c8c', fontSize: '12px'},
+              formatter: (val) => (val === null || val === undefined ? '' : Math.round(val) + '°')
+            }
+          },
+          tooltip: {theme: 'light'}
         }
       },
       dataSource: [],

@@ -20,7 +20,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/consumable-type")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class ConsumableTypeController {
 
     private final IConsumableTypeService consumableTypeService;

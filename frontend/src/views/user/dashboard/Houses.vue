@@ -1,29 +1,56 @@
 <template>
-  <div style="background:#ECECEC; padding:30px;margin-top: 30px;width: 100%">
-    <a-row :gutter="55">
+  <div class="dashboard-page">
+    <div class="page-header">
+      <div class="header-left">
+        <div class="header-title">房屋看板</div>
+        <div class="header-desc">点击卡片上的「报修」即可在线提交维修申请，完工后在「我要报修」里查看进度并支付</div>
+      </div>
+      <div class="header-stat">
+        <span class="stat-num">{{ housesList.length }}</span>
+        <span class="stat-label">名下房屋</span>
+      </div>
+    </div>
+
+    <a-row :gutter="24" class="card-list">
       <a-col v-if="housesList.length === 0" :span="24">
-        <div style="color: rgba(0,0,0,.85);font-size: 24px;line-height: 1.8;text-align: center;height: 250px;">
-          <p style="margin-top: 100px">暂无房屋</p>
-        </div>
+        <a-empty description="你还没有绑定房屋，请联系物业登记"/>
       </a-col>
-      <a-col :span="8" v-for="(item, index) in housesList" :key="index">
-        <a-card hoverable :bordered="false">
-          <img
-            style="height: 180px;object-fit: cover"
-            slot="cover"
-            alt="example"
-            :src="'http://127.0.0.1:9527/imagesWeb/' + item.images.split(',')[0]"
-          />
-          <template slot="actions" class="ant-card-actions">
-            <a-icon v-if="item.repairStatus === null" key="setting" type="setting" @click="add(item)"/>
-            <a-icon v-if="item.repairStatus !== null" key="edit" type="edit" @click="edit(item)"/>
-            <a-icon key="ellipsis" type="ellipsis" @click="view(item)"/>
-          </template>
-          <a-card-meta :title="item.number + '室'" :description="item.address"></a-card-meta>
-          <div style="margin-top: 15px">
-            <a-tag v-if="item.repairStatus == 0" color="#f50">未派单</a-tag>
-            <a-tag v-if="item.repairStatus == 1" color="#108ee9">已派单</a-tag>
+      <a-col :xl="8" :lg="12" :md="12" :sm="24" v-for="(item, index) in housesList" :key="index">
+        <a-card hoverable :bordered="false" class="house-card">
+          <div slot="cover" class="house-cover">
+            <img
+              v-if="item.images"
+              style="width: 100%;height: 100%;object-fit: cover"
+              :src="'http://127.0.0.1:9527/imagesWeb/' + item.images.split(',')[0]"
+            />
+            <div v-else class="house-cover-empty">
+              <a-icon type="home" style="font-size: 42px"/>
+              <div style="margin-top: 10px;font-size: 13px">{{ item.buildName || '暂无房屋图片' }}</div>
+            </div>
           </div>
+          <a-card-meta :title="item.buildName + ' · ' + item.number" :description="item.address"></a-card-meta>
+          <div class="house-meta">
+            <span><a-icon type="block"/> {{ item.rooms }} 居</span>
+            <span><a-icon type="area-chart"/> {{ item.surfaceArea }} ㎡</span>
+            <span><a-icon type="build"/> {{ item.floor }} 层</span>
+          </div>
+          <div class="house-tags">
+            <a-tag v-if="item.repairStatus == 0" color="orange">待派单</a-tag>
+            <a-tag v-if="item.repairStatus == 1" color="blue">已派单</a-tag>
+            <a-tag v-if="item.repairStatus == 3" color="purple">维修中</a-tag>
+            <a-tag v-if="item.repairStatus === null || item.repairStatus == null" color="green">可报修</a-tag>
+          </div>
+          <template slot="actions" class="ant-card-actions">
+            <span v-if="item.repairStatus === null" @click="add(item)">
+              <a-icon type="tool" style="margin-right: 6px"/>报修
+            </span>
+            <span v-else @click="edit(item)">
+              <a-icon type="edit" style="margin-right: 6px"/>修改
+            </span>
+            <span @click="view(item)">
+              <a-icon type="eye" style="margin-right: 6px"/>详情
+            </span>
+          </template>
         </a-card>
       </a-col>
     </a-row>
@@ -125,5 +152,98 @@ export default {
 </script>
 
 <style scoped>
+.dashboard-page {
+  padding: 24px 4px 24px;
+  min-height: 600px;
+}
 
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #1890ff 0%, #36cfc9 100%);
+  border-radius: 8px;
+  padding: 22px 28px;
+  color: #fff;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 10px rgba(24, 144, 255, .25);
+
+  .header-title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .header-desc {
+    margin-top: 8px;
+    font-size: 13px;
+    opacity: .85;
+  }
+
+  .header-stat {
+    text-align: center;
+    background: rgba(255, 255, 255, .2);
+    border-radius: 8px;
+    padding: 10px 22px;
+
+    .stat-num {
+      font-size: 26px;
+      font-weight: 600;
+      display: block;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      opacity: .85;
+    }
+  }
+}
+
+.card-list {
+  min-height: 300px;
+}
+
+.house-card {
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+
+  /deep/ .ant-card-body {
+    padding: 18px 20px 14px;
+  }
+
+  .house-meta {
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    color: rgba(0, 0, 0, .45);
+    font-size: 13px;
+
+    .anticon {
+      margin-right: 5px;
+    }
+  }
+
+  .house-tags {
+    margin-top: 12px;
+    min-height: 22px;
+  }
+}
+
+.house-cover {
+  height: 180px;
+  width: 100%;
+  overflow: hidden;
+  background: #f0f2f5;
+}
+
+.house-cover-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #bfbfbf;
+  background: linear-gradient(135deg, #e6f4ff 0%, #f0f5ff 100%);
+}
 </style>

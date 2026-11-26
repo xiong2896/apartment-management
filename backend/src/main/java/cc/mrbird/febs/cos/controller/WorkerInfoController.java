@@ -24,7 +24,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/worker-info")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class WorkerInfoController {
 
     private final IWorkerInfoService workerInfoService;

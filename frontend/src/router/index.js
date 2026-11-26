@@ -5,6 +5,7 @@ import PageView from '@/views/common/PageView'
 import LoginView from '@/views/login/Common'
 import EmptyPageView from '@/views/common/EmptyPageView'
 import HomePageView from '@/views/HomePage'
+import PayOrder from '@/views/user/pay/PayOrder'
 import db from 'utils/localstorage'
 import request from 'utils/request'
 
@@ -20,6 +21,11 @@ let constRouter = [
     path: '/index',
     name: '首页',
     redirect: '/home'
+  },
+  {
+    path: '/pay/:payNo',
+    name: '收银台',
+    component: PayOrder
   }
 ]
 

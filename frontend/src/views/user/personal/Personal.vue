@@ -1,5 +1,13 @@
 <template>
-  <a-row :gutter="8" style="width: 100%">
+  <div class="page-wrap">
+    <div class="page-banner" style="background: linear-gradient(135deg, #13c2c2 0%, #5cdbd3 100%)">
+      <div>
+        <div class="banner-title">个人中心</div>
+        <div class="banner-desc">维护你的业主资料，修改后点击「立即修改」保存</div>
+      </div>
+      <a-icon class="banner-icon" type="user"/>
+    </div>
+    <a-row :gutter="8" style="width: 100%">
     <a-col :span="6">
       <div style="background:#ECECEC; padding:30px;margin-top: 30px">
         <a-card :bordered="false">
@@ -69,7 +77,7 @@
                     type="primary"
                     htmlType="submit"
                     class="register-button"
-                    style="width: 35%;float: right;margin-top: 50px"
+                    style="width: 55%;margin: 50px auto 0;display: block"
                     :loading="loading"
                     @click.stop.prevent="handleSubmit"
                     :disabled="loading">立即修改
@@ -97,6 +105,7 @@
       </div>
     </a-col>
   </a-row>
+  </div>
 </template>
 
 <script>
@@ -174,7 +183,9 @@ export default {
       let listData = []
       this.courseInfo.forEach(item => {
         if ((moment(value).format('YYYY-MM-DD')) === (moment(item.createDate).format('YYYY-MM-DD'))) {
-          listData.push({type: 'success', content: item.code})
+          // 单元格窄，只显示工单尾号，避免撑出横向滚动条
+          const code = item.code ? String(item.code) : ''
+          listData.push({type: 'success', content: code ? '单 ' + code.slice(-5) : '报修'})
         }
       })
       return listData || []
@@ -238,4 +249,55 @@ export default {
 </script>
 
 <style scoped>
+/* 日历单元格不允许横向撑开，事件文字超长省略 */
+.events {
+  margin: 0;
+  padding: 0 2px;
+  list-style: none;
+  overflow: hidden;
+}
+
+.events li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/deep/ .ant-fullcalendar-date {
+  overflow: hidden;
+}
+
+/deep/ .ant-fullcalendar-content {
+  overflow: hidden;
+}
+
+.page-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+  border-radius: 8px;
+  padding: 16px 26px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+
+  .banner-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .banner-desc {
+    margin-top: 6px;
+    font-size: 13px;
+    opacity: .85;
+  }
+
+  .banner-icon {
+    font-size: 40px;
+    opacity: .3;
+  }
+}
 </style>

@@ -70,7 +70,41 @@ export default {
       background-color: #fff;
     }
     &.dark {
-      background-color: #393e46;
+      background-color: #1f1f1f;
+
+      /* 深色侧栏：菜单项加高，减少底部大片留白 */
+      /deep/ .ant-menu-dark {
+        background-color: #1f1f1f;
+      }
+
+      /deep/ .ant-menu-dark .ant-menu-item,
+      /deep/ .ant-menu-dark .ant-menu-submenu-title {
+        height: 50px;
+        line-height: 50px;
+        margin: 0;
+        font-size: 14px;
+        padding-left: 24px !important;
+      }
+
+      /deep/ .ant-menu-dark .ant-menu-submenu-title .anticon,
+      /deep/ .ant-menu-dark .ant-menu-item .anticon {
+        font-size: 15px;
+      }
+
+      /deep/ .ant-menu-dark .ant-menu-sub .ant-menu-item {
+        height: 46px;
+        line-height: 46px;
+        padding-left: 44px !important;
+      }
+
+      /deep/ .ant-menu-dark .ant-menu-item:hover,
+      /deep/ .ant-menu-dark .ant-menu-submenu-title:hover {
+        background-color: #2b2b2b;
+      }
+
+      /deep/ .ant-menu-dark .ant-menu-item-selected {
+        background-color: #1f9d55;
+      }
     }
     &.ant-fixed-sidemenu {
       position: fixed;
@@ -90,7 +124,7 @@ export default {
         border-bottom: 1px solid #f8f8f8;
       }
       &.dark {
-        background-color: #393e46;
+        background-color: #1f1f1f;
         h1 {
           color: #fff;
         }

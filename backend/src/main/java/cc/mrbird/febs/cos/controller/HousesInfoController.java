@@ -20,7 +20,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/houses-info")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class HousesInfoController {
 
     private final IHousesInfoService housesInfoService;
@@ -32,6 +32,11 @@ public class HousesInfoController {
      */
     @GetMapping("/housesListByOwnerId")
     public R housesListByOwnerId(Integer userId) {
+        // 业主只能查自己名下的房屋
+        cc.mrbird.febs.system.domain.User current = cc.mrbird.febs.common.utils.CurrentUserUtil.getCurrentUser();
+        if (current != null && cc.mrbird.febs.common.utils.CurrentUserUtil.isOwner(current)) {
+            userId = current.getUserId().intValue();
+        }
         return R.ok(housesInfoService.housesListByOwnerId(userId));
     }
 

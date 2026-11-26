@@ -166,14 +166,16 @@ export default {
   methods: {
     dataInit (id) {
       this.$get(`/cos/vehicle-info/evaluate/detail/${id}`).then((r) => {
-        this.userInfo = r.data.user
+        this.userInfo = r.data.user || {}
         this.orderInfo = r.data.order
         this.vehicleInfo = r.data.vehicle
-        this.evaluateInfo = r.data.evaluate
+        this.evaluateInfo = r.data.evaluate || {}
         this.imagesInit(this.evaluateInfo.images)
       })
     },
     local (evaluateData) {
+      // 百度地图 ak 未授权、脚本已停用，没有 BMap 时直接跳过
+      if (typeof BMap === 'undefined') return
       baiduMap.clearOverlays()
       baiduMap.rMap().enableScrollWheelZoom(true)
       // eslint-disable-next-line no-undef

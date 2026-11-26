@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  * @author FanK
  */
 @Service
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class StockOutServiceImpl extends ServiceImpl<StockOutMapper, StockOut> implements IStockOutService {
 
     private final IStockInfoService stockInfoService;

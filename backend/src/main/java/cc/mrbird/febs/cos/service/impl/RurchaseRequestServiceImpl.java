@@ -28,7 +28,7 @@ import java.util.List;
  * @author FanK
  */
 @Service
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class RurchaseRequestServiceImpl extends ServiceImpl<RurchaseRequestMapper, RurchaseRequest> implements IRurchaseRequestService {
 
     private final IGoodsBelongService goodsBelongService;

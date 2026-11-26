@@ -25,7 +25,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/cos/owner-info")
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class OwnerInfoController {
 
     private final IOwnerInfoService ownerInfoService;

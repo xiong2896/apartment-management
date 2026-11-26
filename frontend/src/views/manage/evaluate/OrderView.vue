@@ -266,13 +266,13 @@ export default {
   methods: {
     dataInit (orderId) {
       this.$get(`/cos/order-info/evaluate/${orderId}`).then((r) => {
-        this.userInfo = r.data.user
+        this.userInfo = r.data.user || {}
         this.orderInfo = r.data.order
         this.startAddressInfo = r.data.startAddress
         this.endAddressInfo = r.data.endAddress
         this.discountInfo = r.data.discount
         this.staffInfo = r.data.staff
-        this.evaluateInfo = r.data.evaluate
+        this.evaluateInfo = r.data.evaluate || {}
         this.imagesInit(this.evaluateInfo.images)
       })
     },
